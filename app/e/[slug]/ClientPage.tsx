@@ -16,6 +16,8 @@ import { LockKeyholeIcon, Plus, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MAX_SUBMISSION_URL_LENGTH, parseSubmissionLinks } from "@/lib/link-submissions";
 import { api } from "../../../convex/_generated/api";
 import { participantPath } from "@/lib/routes";
 import { randomQueueOrder, randomToken } from "@/lib/tokens";
@@ -35,7 +37,7 @@ import { ShipmasPoster, ShipmasTicket } from "@/components/Shipmas";
 import { DevDayHero } from "@/components/DevDayHero";
 import { OutpostHero } from "@/components/OutpostHero";
 import { cn } from "@/lib/utils";
-import { isOutpostStyle, normalizeVisualStyle } from "@/lib/visual-style";
+import { isOutpostStyle, normalizeVisualStyle, usesShipmasLinks } from "@/lib/visual-style";
 import {
   MAX_ADDITIONAL_TEAM_MEMBERS,
   MAX_GITHUB_REPOSITORY_URL_LENGTH,
@@ -92,6 +94,45 @@ function FieldLimitError({ field, issue }: { field: keyof typeof SUBMISSION_FIEL
   if (issue?.field !== field) return null;
 
   return <span id={`${field}-limit-error`} className="form-error">{issue.message}</span>;
+}
+
+type LinkError = Extract<ReturnType<typeof parseSubmissionLinks>, { ok: false }>;
+
+const shipmasLinkFields = [
+  { id: "siteUrl", label: "Site link", placeholder: "Paste your published site link", help: "Check that someone else can open your site." },
+  { id: "socialPostUrl", label: "Social post link", placeholder: "Paste the link to your post", help: "Choose “Copy link” on the post where you shared your site." },
+] as const;
+
+function ShipmasFields({ email, error, nameIssue }: { email: ReactNode; error: LinkError | null; nameIssue: FieldLimitIssue | null }) {
+  return (
+    <div className="form-section">
+      <div className="form-row form-row-2">
+        <div className="field">
+          <label htmlFor="name">Your name<Req /></label>
+          <Input id="name" name="name" autoComplete="name" placeholder="Your full name" required
+            maxLength={SUBMISSION_FIELD_LIMITS.name} aria-invalid={nameIssue?.field === "name" || undefined}
+            aria-describedby={nameIssue?.field === "name" ? "name-limit-error" : undefined} />
+          <FieldLimitError field="name" issue={nameIssue} />
+        </div>
+        {email}
+      </div>
+      {shipmasLinkFields.map(({ id, label, placeholder, help }) => {
+        const invalid = error?.field === id;
+        return (
+          <div className="field" key={id} data-invalid={invalid || undefined}>
+            <label htmlFor={id}>{label}<Req /></label>
+            {/* A URL keyboard without the browser requiring a scheme on pasted domains. */}
+            <Input id={id} name={id} inputMode="url" type="text" autoComplete="off" autoCapitalize="none"
+              spellCheck={false} placeholder={placeholder} maxLength={MAX_SUBMISSION_URL_LENGTH} required
+              aria-invalid={invalid || undefined} aria-describedby={`${id}-${invalid ? "error" : "help"}`} />
+            {invalid
+              ? <span id={`${id}-error`} className="form-error" role="alert">{error.message}</span>
+              : <span id={`${id}-help`} className="muted form-help">{help}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function focusFirstInvalidField(form: HTMLFormElement, invalidFieldNames: Set<string>) {
@@ -192,6 +233,7 @@ export function SubmissionPage({
 }: SubmissionPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [linkError, setLinkError] = useState<LinkError | null>(null);
   const [teamNameError, setTeamNameError] = useState("");
   const [personErrors, setPersonErrors] = useState<PersonErrors>({});
   // The country each row's WhatsApp number is read as, shown under it so a wrong guess is seen.
@@ -209,6 +251,7 @@ export function SubmissionPage({
   const [trackIds, setTrackIds] = useState<Id<"eventTracks">[]>([]);
   const isHackathon = stage?.event.eventType === "hackathon";
   const visualStyle = normalizeVisualStyle(stage?.event.visualStyle);
+  const shipmasLinks = stage && usesShipmasLinks(visualStyle, stage.event.eventType);
   const isOutpost = isOutpostStyle(visualStyle);
 
   const setRowTaken = useCallback((rowId: number, taken: boolean) => {
@@ -288,6 +331,7 @@ export function SubmissionPage({
     if (!name) return;
     const limitField = name === `email-${DEMOER_ROW}` ? "email" : name;
     if (fieldLimitIssue?.field === limitField) setFieldLimitIssue(null);
+    if (linkError?.field === name) setLinkError(null);
     if (name === "phone") setPhoneError("");
     else if (name === "teamName") setTeamNameError("");
     else if (name === "githubUrl") setGithubError("");
@@ -325,6 +369,7 @@ export function SubmissionPage({
     const rulesAccepted = form.get("rulesAccepted") === "on";
     const videoUrl = read("videoUrl");
     const presenterSocials = socialsFor(rowIds[0]);
+    const links = shipmasLinks ? parseSubmissionLinks(read("siteUrl"), read("socialPostUrl")) : null;
     const lengthIssue = firstFieldLimitIssue({
       ...(isHackathon ? {} : { name: read("name"), phone, email: read(`email-${DEMOER_ROW}`) }),
       demoTitle: read("demoTitle"),
@@ -332,6 +377,7 @@ export function SubmissionPage({
     });
 
     setPhoneError("");
+    setLinkError(links && !links.ok ? links : null);
     setTeamNameError("");
     setPersonErrors({});
     setVideoError("");
@@ -353,14 +399,18 @@ export function SubmissionPage({
       invalidFieldNames.add(lengthIssue.field);
       valid = false;
     }
-    if (!isHackathon && !isValidPhone(phone)) {
+    if (links && !links.ok) {
+      invalidFieldNames.add(links.field);
+      valid = false;
+    }
+    if (!isHackathon && !shipmasLinks && !isValidPhone(phone)) {
       setPhoneError("Enter a valid phone number (7-15 digits).");
       invalidFieldNames.add("phone");
       valid = false;
     }
 
     // At least one social for the presenter, so the event team can connect after.
-    if (!presenterSocials.twitter && !presenterSocials.linkedin && !presenterSocials.githubProfile) {
+    if (!shipmasLinks && !presenterSocials.twitter && !presenterSocials.linkedin && !presenterSocials.githubProfile) {
       personError(rowIds[0], "socials", "Add at least one of X, LinkedIn or GitHub so the team can connect with you after.", `twitter-${rowIds[0]}`);
     }
     for (const rowId of rowIds) {
@@ -446,7 +496,7 @@ export function SubmissionPage({
         participantToken,
         clientId: browserClientId(),
         name: presenter?.name ?? read("name"),
-        demoTitle: read("demoTitle"),
+        demoTitle: links?.ok ? links.demoTitle : read("demoTitle"),
         description: read("description"),
         phone: presenter?.whatsappPhone ?? phone,
         email: presenter?.email ?? (emails[DEMOER_ROW]?.trim() || undefined),
@@ -464,7 +514,11 @@ export function SubmissionPage({
           rulesAccepted,
           videoUrl,
         })
-        : await submitDemo({ ...sharedFields, queueOrder: randomQueueOrder() });
+        : await submitDemo({
+          ...sharedFields,
+          ...(links?.ok ? { siteUrl: links.siteUrl, socialPostUrl: links.socialPostUrl } : {}),
+          queueOrder: randomQueueOrder(),
+        });
       if (typeof result === "object" && result !== null && "emailTaken" in result) {
         setIsSubmitting(false);
         setSubmissionError(EMAIL_TAKEN_MESSAGE);
@@ -522,13 +576,15 @@ export function SubmissionPage({
               ? "Tell us what you built"
               : isHackathon
                 ? "Submit your hackathon project."
-                : "Submit your demo."}
+                : shipmasLinks ? "Show us what you built." : "Submit your demo."}
           </h1>
         </div>
         <p className="lead">
-          {isHackathon
-            ? "Submit once for your team. We email you a copy and your private status link."
-            : "We email you a copy and your private status link. The Meet link appears there once you are listed as a demoer."}
+          {shipmasLinks
+            ? "Share your site and social post. We’ll email you a private link to check if you’re in the lineup."
+            : isHackathon
+              ? "Submit once for your team. We email you a copy and your private status link."
+              : "We email you a copy and your private status link. The Meet link appears there once you are listed as a demoer."}
         </p>
 
         {stage.event.submissionsClosed ? (
@@ -541,6 +597,9 @@ export function SubmissionPage({
           </Alert>
         ) : (
         <form className="form form-compact" onSubmit={onSubmit} onChange={clearErrorFor} onBlur={(blurEvent: FocusEvent<HTMLFormElement>) => formatPhoneInput(blurEvent.target)} style={{ marginTop: 24 }}>
+          {shipmasLinks ? (
+            <ShipmasFields email={emailField(DEMOER_ROW, <>Email<Req /></>, "email")} error={linkError} nameIssue={fieldLimitIssue} />
+          ) : (
           <div className="form-section">
             <h2>{isHackathon ? "Project" : "Your demo"}</h2>
 
@@ -703,6 +762,7 @@ export function SubmissionPage({
               </div>
             )}
           </div>
+          )}
 
           {isHackathon ? (
             <div className="form-section">
@@ -821,7 +881,7 @@ export function SubmissionPage({
                 ? "Submitting..."
                 : isHackathon
                   ? "Submit project"
-                  : "Join the queue"}
+                  : shipmasLinks ? "Submit my links" : "Join the queue"}
             </button>
           </div>
         </form>

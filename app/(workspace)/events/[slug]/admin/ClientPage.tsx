@@ -44,7 +44,7 @@ import { SponsorsAdminPanel } from "@/components/SponsorsAdminPanel";
 import { EventTypeSelect } from "@/components/EventTypeSelect";
 import { LumaEventSetting } from "@/components/LumaEventSetting";
 import { JudgingPage } from "@/components/judging/JudgingPage";
-import { SubmissionPreviewTrigger, type SubmissionPreview } from "@/components/SubmissionPreviewCard";
+import { SubmissionPreviewTrigger, SubmissionProjectLinks, type SubmissionPreview } from "@/components/SubmissionPreviewCard";
 import { SubmissionRowActions } from "@/components/SubmissionRowActions";
 import { Skeleton } from "@/app/Skeleton";
 import { SUBMISSION_FIELD_LIMITS, firstFieldLimitError, socialLinksError } from "@/lib/validation";
@@ -110,6 +110,8 @@ type AdminSubmission = {
   videoDeleteAt?: number;
   videoDeletedAt?: number;
   githubUrl?: string;
+  siteUrl?: string;
+  socialPostUrl?: string;
   roundOneAssignedJudges?: string[];
   aiSummary?: SubmissionPreview["aiSummary"];
   aiRead?: SubmissionPreview["aiRead"];
@@ -124,6 +126,9 @@ function previewFor(item: AdminSubmission): SubmissionPreview & { tracks: string
     description: item.description,
     teamName: item.teamName,
     githubUrl: item.githubUrl,
+    links: item.siteUrl?.match(/^https?:\/\//) && item.socialPostUrl?.match(/^https?:\/\//)
+      ? { siteUrl: item.siteUrl, socialPostUrl: item.socialPostUrl }
+      : undefined,
     videoUrl: item.videoUrl,
     tracks: item.tracks,
     aiSummary: item.aiSummary ?? null,
@@ -2187,10 +2192,16 @@ function PersonCell({ item }: { item: AdminSubmission }) {
 }
 
 function DemoCell({ item }: { item: AdminSubmission }) {
+  const preview = previewFor(item);
   return (
     <>
-      <SubmissionPreviewTrigger className="admin-demo-title" preview={previewFor(item)} />
+      <SubmissionPreviewTrigger className={preview.links ? "admin-demo-title wrap-anywhere" : "admin-demo-title"} preview={preview} />
       {item.description ? <span className="muted">{item.description}</span> : null}
+      {preview.links ? (
+        <div className="submission-preview-links text-xs font-semibold text-[var(--cx-indigo)]">
+          <SubmissionProjectLinks preview={preview} />
+        </div>
+      ) : null}
       {item.videoUrl ? (
         <a className="admin-project-link" href={item.videoUrl} target="_blank" rel="noreferrer">
           Watch video

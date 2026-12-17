@@ -3,7 +3,8 @@
 //
 // Anyone can type someone else's email into the form, so the only link in
 // this email is our own status link. What participants typed is plain text,
-// and their GitHub and video links stay on the status page.
+// and their links stay on the status page. A site hostname used as the
+// demo title could become a clickable link in email clients, so omit it too.
 
 export type SubmissionEmailInput = {
   reason: "submitted" | "resend";
@@ -11,6 +12,7 @@ export type SubmissionEmailInput = {
   eventType: "demo" | "hackathon";
   recipientName?: string;
   demoTitle: string;
+  linkSubmission?: boolean;
   teamName?: string;
   people: string[];
   tracks: string[];
@@ -48,12 +50,14 @@ export function buildSubmissionEmail(input: SubmissionEmailInput): SubmissionEma
   // A fixed subject naming the event: nothing participants typed goes in it.
   const subject =
     input.reason === "resend" ? `Your status link for ${eventName}` : `Your submission to ${eventName}`;
+  const confirmation = input.linkSubmission ? "Your links are in" : isTeam ? "Your team is in" : "Your demo is in";
   const heading =
     input.reason === "resend"
       ? "Here is your status link"
-      : `${isTeam ? "Your team is in" : "Your demo is in"}${firstName ? `, ${firstName}` : ""}`;
-  const intro =
-    input.reason === "resend"
+      : `${confirmation}${firstName ? `, ${firstName}` : ""}`;
+  const intro = input.linkSubmission
+    ? "Your private status page shows your website and social post. Check back there to see if you’re selected to present."
+    : input.reason === "resend"
       ? `You asked for the status link for ${title} again. The button below opens your private status page, where the Meet link appears if you are scheduled to present.`
       : `Thanks for submitting ${title}. Keep this email: the button below opens your private status page, where the Meet link appears if you are scheduled to present.`;
   const footer = isTeam
@@ -62,13 +66,15 @@ export function buildSubmissionEmail(input: SubmissionEmailInput): SubmissionEma
       : 'Only people with the link can open the status page, so do not forward it outside your team. Teammates can get their own copy: on the submit page, they enter their email and choose "Email me the link again".'
     : "Only people with the link can open the status page, so do not forward it.";
 
-  const rows: Array<[string, string]> = [[isTeam ? "Project" : "Demo", title]];
+  const rows: Array<[string, string]> = input.linkSubmission ? [] : [[isTeam ? "Project" : "Demo", title]];
   if (isTeam) {
     const people = input.people.map(oneLine).filter(Boolean).join(", ");
     const team = [oneLine(input.teamName ?? ""), people].filter(Boolean).join(" · ");
     if (team) rows.push(["Team", team]);
   }
-  rows.push(["Tracks", input.tracks.length ? input.tracks.map(oneLine).join(" · ") : "None"]);
+  if (!input.linkSubmission || input.tracks.length) {
+    rows.push(["Tracks", input.tracks.length ? input.tracks.map(oneLine).join(" · ") : "None"]);
+  }
 
   const text = [
     heading,
@@ -77,8 +83,7 @@ export function buildSubmissionEmail(input: SubmissionEmailInput): SubmissionEma
     "",
     `Open your status page: ${input.statusUrl}`,
     "",
-    ...rows.map(([label, value]) => `${label}: ${value}`),
-    "",
+    ...(rows.length ? [...rows.map(([label, value]) => `${label}: ${value}`), ""] : []),
     footer,
   ].join("\n");
 
@@ -95,7 +100,7 @@ export function buildSubmissionEmail(input: SubmissionEmailInput): SubmissionEma
 <h1 style="margin:0 0 10px;font-size:24px;line-height:1.25">${escapeHtml(heading)}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#4a4a44">${escapeHtml(intro)}</p>
 <a href="${escapeHtml(input.statusUrl)}" style="display:inline-block;background:#1a1a18;color:#f4f1ea;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:20px">Open your status page</a>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;border-top:1px solid #eeeae0;width:100%">${rowHtml}</table>
+${rowHtml ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;border-top:1px solid #eeeae0;width:100%">${rowHtml}</table>` : ""}
 <p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#5a5a52">${escapeHtml(footer)}</p>
 </td></tr></table>
 </td></tr></table>

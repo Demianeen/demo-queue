@@ -151,6 +151,9 @@ export default defineSchema({
     name: v.string(),
     demoTitle: v.string(),
     description: v.string(),
+    // Shipmas links are visible to the organiser and on the private receipt.
+    siteUrl: v.optional(v.string()),
+    socialPostUrl: v.optional(v.string()),
     phone: v.string(),
     email: v.optional(v.string()),
     // emailKey(email), or "" without an email. Missing only on rows from before it.

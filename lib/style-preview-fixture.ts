@@ -19,7 +19,17 @@ export async function sampleRefusal(): Promise<never> {
 
 /** The sample event as the stage and the submit form read it, set up for one preview page. */
 export function buildStylePreviewStage(style: PreviewStyle, page: PreviewPage): StagePresentationData {
-  const stage = buildStagePreviewFixture({ eventName: SAMPLE_EVENT_NAME, eventType: "hackathon", visualStyle: style.visualStyle, meetUrl: "", theme: style.theme });
+  const shipmas = style.visualStyle === "shipmas";
+  const stage = buildStagePreviewFixture({
+    eventName: shipmas ? "Shipmas London" : SAMPLE_EVENT_NAME,
+    eventType: shipmas && ["submit", "status-submitted", "welcome", "stage"].includes(page) ? "demo" : "hackathon",
+    visualStyle: style.visualStyle, meetUrl: "", theme: style.theme,
+  });
+  if (stage.event.eventType === "demo") {
+    stage.lineup = stage.lineup.map((entry) => ({ ...entry, teamName: undefined, tracks: [], description: "" }));
+    stage.current = stage.lineup[0];
+    stage.upNext = stage.lineup[1];
+  }
   if (page === "welcome") {
     // The welcome screen as the room sees it before the lineup: the submit QR, the clock and the count.
     stage.event.stageScreenMode = "qr";
@@ -49,29 +59,31 @@ const STATUS: Partial<Record<PreviewPage, { phase: PreviewParticipant["event"]["
 
 /** One team's status page in the sample event: submitted, a finalist, or placed. */
 export function buildStylePreviewParticipant(style: PreviewStyle, page: PreviewPage): PreviewParticipant {
-  const stage = buildStylePreviewStage(style, "stage");
+  const stage = buildStylePreviewStage(style, page);
+  const linkSubmission = stage.event.eventType === "demo";
   const state = STATUS[page] ?? STATUS["status-submitted"]!;
   const submission = stage.lineup[0];
   return {
     event: {
-      name: stage.event.name, slug: PREVIEW_SLUG, eventType: "hackathon", visualStyle: style.visualStyle, theme: style.theme,
+      name: stage.event.name, slug: PREVIEW_SLUG, eventType: stage.event.eventType, visualStyle: style.visualStyle, theme: style.theme,
       submissionsClosed: state.phase !== "submissions", phase: state.phase, lumaLinked: false,
     },
     submission: {
       ...submission,
       status: state.status,
-      phone: "+447700900001",
+      ...(linkSubmission ? { siteUrl: "https://signal-relay.example.com/", socialPostUrl: "https://social.example.com/posts/signal-relay" } : {}),
+      phone: linkSubmission ? "" : "+447700900001",
       email: "maya@example.com",
-      twitter: "@example",
+      twitter: linkSubmission ? undefined : "@example",
       linkedin: undefined,
       githubProfile: undefined,
-      githubUrl: "https://github.com/example/signal-relay",
-      rulesAcceptedAt: 0,
+      githubUrl: linkSubmission ? undefined : "https://github.com/example/signal-relay",
+      rulesAcceptedAt: linkSubmission ? undefined : 0,
       finalist: state.finalist,
       placement: state.placement,
-      teamMembers: ["Noah Williams"],
-      teamMemberSocials: [{ id: "sample-member" as PreviewParticipant["submission"]["teamMemberSocials"][number]["id"], name: "Noah Williams", twitter: undefined, linkedin: undefined, githubProfile: "noahw" }],
-      videoUrl: "https://example.com/demo",
+      teamMembers: linkSubmission ? [] : ["Noah Williams"],
+      teamMemberSocials: linkSubmission ? [] : [{ id: "sample-member" as PreviewParticipant["submission"]["teamMemberSocials"][number]["id"], name: "Noah Williams", twitter: undefined, linkedin: undefined, githubProfile: "noahw" }],
+      videoUrl: linkSubmission ? null : "https://example.com/demo",
       videoDeleteAt: undefined,
       videoDeletedAt: undefined,
       createdAt: 0,

@@ -2,6 +2,7 @@
 
 import { useSiteOrigin } from "@/lib/use-site-origin";
 import { groupStyles, styleEntries } from "@/lib/style-library";
+import { usesShipmasLinks } from "@/lib/visual-style";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ConvexError } from "convex/values";
@@ -121,6 +122,9 @@ export function EventCreationForm({ organizationId, organizationName, firstEvent
               <button type="button" className="workspace-text-link" onClick={onManageStyles}>Manage styles</button>
             </div>
             {!defaultEntry && <p id="event-style-help" className="new-event-help">{organizationName} has no default style, so pick one for this event.</p>}
+            {usesShipmasLinks(visualStyle, eventType) && (
+              <p className="new-event-help">The Shipmas form asks for a name, email, site link and social post link.</p>
+            )}
           </div>
 
           {/* Demoers join the call from the meet link; a hackathon may use one in Stage. */}

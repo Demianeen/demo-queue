@@ -22,7 +22,7 @@ export default function StylePreviewClientPage({ style, page }: { style: Preview
 
   if (page === "submit") {
     return <EmailCheckOverride value={noEmailTaken}>
-      <SubmissionPage slug={PREVIEW_SLUG} stage={buildStylePreviewStage(style, page)} submitDemo={sampleRefusal} submitHackathon={sampleRefusal} onSubmitted={() => undefined} />
+      <SubmissionPage preview slug={PREVIEW_SLUG} stage={buildStylePreviewStage(style, page)} submitDemo={sampleRefusal} submitHackathon={sampleRefusal} onSubmitted={() => undefined} />
     </EmailCheckOverride>;
   }
   if (page.startsWith("status-")) {

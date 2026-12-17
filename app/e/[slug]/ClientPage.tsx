@@ -197,6 +197,7 @@ export type SubmissionLook = Pick<Stage["event"], "name" | "eventType" | "visual
 export type SubmissionPageProps = {
   slug: string;
   stage: Stage | undefined;
+  preview?: boolean;
   /** Read on the server, so the loading state already wears the event's look. */
   look?: SubmissionLook | null;
   submitDemo: (args: FunctionArgs<typeof api.events.submitDemo>) => Promise<unknown>;
@@ -226,6 +227,7 @@ export default function ConnectedSubmissionPage({ look }: { look?: SubmissionLoo
 export function SubmissionPage({
   slug,
   stage,
+  preview = false,
   look,
   submitDemo,
   submitHackathon,
@@ -234,6 +236,7 @@ export function SubmissionPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [linkError, setLinkError] = useState<LinkError | null>(null);
+  const [previewAccepted, setPreviewAccepted] = useState(false);
   const [teamNameError, setTeamNameError] = useState("");
   const [personErrors, setPersonErrors] = useState<PersonErrors>({});
   // The country each row's WhatsApp number is read as, shown under it so a wrong guess is seen.
@@ -323,6 +326,7 @@ export function SubmissionPage({
 
   // An error belongs to what was typed: editing the field clears it until the next submit.
   function clearErrorFor(event: FormEvent<HTMLFormElement>) {
+    if (previewAccepted) setPreviewAccepted(false);
     if (!started.current) {
       started.current = true;
       captureEvent("submission_started", { event_slug: slug });
@@ -482,6 +486,13 @@ export function SubmissionPage({
       const fields = [...new Set([...invalidFieldNames].map((name) => name.replace(/-\d+$/, "")))].sort().join(",");
       captureEvent("submission_failed", { event_slug: slug, reason: "validation", fields });
       focusFirstInvalidField(formElement, invalidFieldNames);
+      return;
+    }
+
+    // The public Shipmas sample checks the links locally. It must never
+    // create or remember a submission or report a simulated server error.
+    if (preview && shipmasLinks) {
+      setPreviewAccepted(true);
       return;
     }
 
@@ -883,6 +894,11 @@ export function SubmissionPage({
                   ? "Submit project"
                   : shipmasLinks ? "Submit my links" : "Join the queue"}
             </button>
+            {preview && shipmasLinks && (
+              <span className="muted form-help self-center" role="status">
+                {previewAccepted ? "Preview accepted both links. Nothing was sent." : "Preview only. Nothing will be sent."}
+              </span>
+            )}
           </div>
         </form>
         )}

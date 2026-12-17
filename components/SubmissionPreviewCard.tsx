@@ -22,6 +22,7 @@ export type SubmissionPreview = {
   description: string;
   teamName?: string | null;
   githubUrl?: string | null;
+  links?: { siteUrl: string; socialPostUrl: string };
   videoUrl?: string | null;
   people: PreviewPerson[];
   /** v3 summaries add build facts, built or stubbed, and questions (AiDetailsView). */
@@ -122,6 +123,26 @@ export function SubmissionPreviewBody({ preview }: { preview: SubmissionPreview 
   );
 }
 
+/** Keep the review links outside the title button and drag handle in the organiser tables. */
+export function SubmissionProjectLinks({ preview }: { preview: SubmissionPreview }) {
+  if (!preview.links) return null;
+  return [
+    { label: "Open site", href: preview.links.siteUrl },
+    { label: "Open post", href: preview.links.socialPostUrl },
+  ].map(({ label, href }) => (
+    <a
+      key={label}
+      className="inline-flex items-center gap-1 hover:underline"
+      aria-label={`${label} for ${preview.demoTitle}`}
+      href={href}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label} <ExternalLinkIcon aria-hidden="true" size={12} />
+    </a>
+  ));
+}
+
 /** Video, title, description and links: the hover card keeps these in view while the rest scrolls. */
 function SubmissionPreviewHead({ preview }: { preview: SubmissionPreview }) {
   const embed = youtubeEmbedUrl(preview.videoUrl);
@@ -137,13 +158,14 @@ function SubmissionPreviewHead({ preview }: { preview: SubmissionPreview }) {
             title={`${preview.demoTitle} demo video`}
           />
         </div>
-      ) : (
+      ) : preview.links && !preview.videoUrl ? null : (
         <div className="submission-preview-video is-empty">{preview.videoUrl ? "Video opens in a new tab" : "No demo video"}</div>
       )}
-      <div className="submission-preview-intro">
+      <div className="submission-preview-intro only:col-span-full">
         <strong>{preview.demoTitle}</strong>
         {preview.description ? <span className="submission-preview-description">{preview.description}</span> : null}
         <span className="submission-preview-links">
+          <SubmissionProjectLinks preview={preview} />
           {preview.githubUrl ? <a href={preview.githubUrl} rel="noreferrer" target="_blank">GitHub <ExternalLinkIcon aria-hidden="true" /></a> : null}
           {preview.videoUrl ? <a href={preview.videoUrl} rel="noreferrer" target="_blank">Video <ExternalLinkIcon aria-hidden="true" /></a> : null}
         </span>

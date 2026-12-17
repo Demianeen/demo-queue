@@ -115,6 +115,7 @@ export const sendStatusLinkEmail = internalMutation({
       eventType: event.eventType ?? "demo",
       recipientName: recipient.name,
       demoTitle: submission.demoTitle,
+      linkSubmission: Boolean(submission.siteUrl || submission.socialPostUrl),
       teamName: submission.teamName,
       people: [submission.name, ...members.map((member) => member.name)],
       tracks,

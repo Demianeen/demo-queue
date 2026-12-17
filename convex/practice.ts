@@ -220,7 +220,14 @@ export async function addPracticeSubmissionsForEvent(ctx: MutationCtx, event: Do
         videoUrl: project.videoUrl,
       }, { practiceTest: true });
     } else {
-      result = await submitDemoForEvent(ctx, event, { ...common, queueOrder: 0 }, { practiceTest: true });
+      result = await submitDemoForEvent(ctx, event, {
+        ...common,
+        queueOrder: 0,
+        ...(event.visualStyle === "shipmas" ? {
+          siteUrl: `https://demo-${number}.example.com`,
+          socialPostUrl: `https://example.com/posts/${number}`,
+        } : {}),
+      }, { practiceTest: true });
     }
     const id = (result as { submissionId?: Id<"submissions"> }).submissionId;
     if (!id) throw new ConvexError("A test person's email was already used. Try again.");

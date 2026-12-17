@@ -43,7 +43,8 @@ import { participantLineupStatus } from "../lib/event-state";
 import { eventPhase } from "../lib/event-phase";
 import { formId } from "../lib/form-id";
 import { DEFAULT_EVENT_THEME } from "../lib/event-theme";
-import { MAX_ORGANIZATION_STYLES, normalizeVisualStyle } from "../lib/visual-style";
+import { MAX_ORGANIZATION_STYLES, normalizeVisualStyle, usesShipmasLinks } from "../lib/visual-style";
+import { parseSubmissionLinks } from "../lib/link-submissions";
 import {
   parseTeamContact,
   type TeamContact,
@@ -108,6 +109,11 @@ const publicSubmissionFields = (submission: Doc<"submissions">, byId: TracksById
   queueOrder: submission.queueOrder,
 });
 
+// Keep full URLs, including any share parameters, off the public projector feed.
+function privateSubmissionLinks({ siteUrl, socialPostUrl }: Doc<"submissions">): Pick<Doc<"submissions">, "siteUrl" | "socialPostUrl"> {
+  return siteUrl && socialPostUrl ? { siteUrl, socialPostUrl } : {};
+}
+
 const adminSubmissionFields = (
   submission: Doc<"submissions">,
   byId: TracksById,
@@ -117,6 +123,7 @@ const adminSubmissionFields = (
   videoUrl: string | null = null,
 ) => ({
   ...publicSubmissionFields(submission, byId),
+  ...privateSubmissionLinks(submission),
   trackIds: submission.trackIds ?? [],
   phone: submission.phone,
   email: submission.email,
@@ -1156,6 +1163,7 @@ export const getParticipant = query({
       },
       submission: {
         ...publicSubmissionFields(submission, byId),
+        ...privateSubmissionLinks(submission),
         status: liveStatus,
         phone: submission.phone,
         email: submission.email,
@@ -1210,6 +1218,7 @@ export const getSubmittedView = query({
     return {
       eventType: eventType(event),
       emailConfigured: emailConfig().ok,
+      ...privateSubmissionLinks(submission),
       submittedAt: submission.createdAt,
       withdrawn: submission.status === "withdrawn",
       email: submission.email,
@@ -1353,6 +1362,8 @@ export const requestStatusLinkEmail = mutation({
 
 export const submitDemoArgs = {
     slug: v.string(),
+    siteUrl: v.optional(v.string()),
+    socialPostUrl: v.optional(v.string()),
     participantToken: v.string(),
     clientId: v.string(),
     name: v.string(),
@@ -1383,7 +1394,19 @@ export async function submitDemoForEvent(ctx: MutationCtx, event: Doc<"events">,
     }
     if (event.submissionsClosedAt !== undefined) throw new ConvexError("Submissions are closed.");
     const now = Date.now();
-    const fields = normalizeSubmissionTextFields(args);
+    const shipmas = usesShipmasLinks(event.visualStyle, eventType(event));
+    if (!shipmas && (args.siteUrl !== undefined || args.socialPostUrl !== undefined)) {
+      throw new ConvexError("This event uses the standard demo form. Refresh the page and try again.");
+    }
+    const links = shipmas ? parseSubmissionLinks(args.siteUrl ?? "", args.socialPostUrl ?? "") : null;
+    if (links && !links.ok) throw new ConvexError(links.message);
+    // The existing lineup needs a short label. Derive it here, never from a
+    // client-supplied title, and store no placeholder contact details.
+    const fields = normalizeSubmissionTextFields(links
+      ? { name: args.name, email: args.email, demoTitle: links.demoTitle, description: "", phone: "" }
+      : args);
+    if (links && !fields.name) throw new ConvexError("Enter your name.");
+    if (links && (!fields.email || !isValidEmail(fields.email))) throw new ConvexError("Enter a valid email address.");
     assertSocialLinks(fields);
     const tracks = await trackSelection(ctx, event, args.trackIds);
     if (args.screenshotId) await requireUnattachedSubmissionFile(ctx, args.screenshotId);
@@ -1395,6 +1418,7 @@ export async function submitDemoForEvent(ctx: MutationCtx, event: Doc<"events">,
       eventId: event._id,
       participantToken: args.participantToken,
       ...fields,
+      ...(links ? { siteUrl: links.siteUrl, socialPostUrl: links.socialPostUrl } : {}),
       ...email,
       ...tracks,
       screenshotId: args.screenshotId,

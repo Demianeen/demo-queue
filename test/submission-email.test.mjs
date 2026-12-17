@@ -60,6 +60,25 @@ test("the status link is the only link, so a submitter's links never come from o
   assert.doesNotMatch(email.html + email.text, /evil\.test|GitHub|Demo video/);
 });
 
+test("link submissions keep both URLs and the derived hostname on the private status page", () => {
+  for (const reason of ["submitted", "resend"]) {
+    const email = buildSubmissionEmail({
+      ...team,
+      reason,
+      eventType: "demo",
+      linkSubmission: true,
+      demoTitle: "untrusted.test",
+      tracks: [],
+      siteUrl: "https://untrusted.test/project",
+      socialPostUrl: "https://social.test/post",
+    });
+    assert.match(email.text, reason === "submitted" ? /^Your links are in, Sam/ : /^Here is your status link/);
+    assert.match(email.text, /website and social post/);
+    assert.doesNotMatch(email.html + email.text, /untrusted\.test|social\.test|Tracks|Meet link/);
+    assert.deepEqual([...email.html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), [team.statusUrl]);
+  }
+});
+
 test("the sender names the event and uses only the configured address", () => {
   assert.equal(emailSender("Outpost", "hello@demo-queue.test"), '"Outpost via Demo Queue" <hello@demo-queue.test>');
   assert.equal(emailSender("Outpost", "Someone <hello@demo-queue.test>"), '"Outpost via Demo Queue" <hello@demo-queue.test>');

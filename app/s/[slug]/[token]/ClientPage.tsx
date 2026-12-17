@@ -358,7 +358,9 @@ export function ParticipantPage({
   const statusInput = { eventType: participant.event.eventType, status: participant.submission.status, finalist: participant.submission.finalist, phase: participant.event.phase };
   const celebration = participantCelebration({ ...statusInput, placement: participant.submission.placement, demoTitle: participant.submission.demoTitle });
   const withdrawProps = { slug, token, participant, withdraw, resubmit, confirming: confirmingWithdraw, setConfirming: setConfirmingWithdraw };
-  const contactLine = [participant.submission.email, participant.submission.phone].filter(Boolean).join(" · ");
+  const { siteUrl, socialPostUrl, name, email, phone } = participant.submission;
+  const linkSubmission = Boolean(siteUrl || socialPostUrl);
+  const contactLine = (linkSubmission ? [name, email] : [email, phone]).filter(Boolean).join(" · ");
 
   return (
     <main data-event-style={visualStyle} {...rootProps} className={split ? `${visualStyle}-public-page` : "narrow-page"} data-visual-style={visualStyle}>
@@ -410,18 +412,30 @@ export function ParticipantPage({
           ))}
         </div>
 
-        <p className="lead">{participant.submission.description}</p>
+        {!linkSubmission || participant.submission.description ? <p className="lead">{participant.submission.description}</p> : null}
 
         <WithdrawPanel {...withdrawProps} place="top" />
 
         <dl className="status-details">
+          {siteUrl ? (
+            <div>
+              <dt>Website</dt>
+              <dd><a href={siteUrl} target="_blank" rel="noreferrer">{displayUrl(siteUrl)}</a></dd>
+            </div>
+          ) : null}
+          {socialPostUrl ? (
+            <div>
+              <dt>Social post</dt>
+              <dd><a href={socialPostUrl} target="_blank" rel="noreferrer">{displayUrl(socialPostUrl)}</a></dd>
+            </div>
+          ) : null}
           {hackathon ? (
             <div>
               <dt>Team</dt>
               <dd>{[participant.submission.name, ...participant.submission.teamMembers].join(", ")}</dd>
             </div>
           ) : null}
-          {hackathon ? (
+          {hackathon && !linkSubmission ? (
             <div>
               <dt>Demo video</dt>
               <dd>
@@ -433,7 +447,7 @@ export function ParticipantPage({
               </dd>
             </div>
           ) : null}
-          {hackathon ? (
+          {hackathon && !linkSubmission ? (
             <div>
               <dt>Repository</dt>
               <dd>
@@ -449,7 +463,7 @@ export function ParticipantPage({
             <dt>Contact</dt>
             <dd>
               <span>{contactLine || "Not provided"}</span>
-              {editingContact ? null : (
+              {linkSubmission || editingContact ? null : (
                 <button className="status-edit" type="button" onClick={() => { setMessage(""); setEditingContact(true); }} aria-label="Edit contact info">Edit</button>
               )}
             </dd>
@@ -467,13 +481,13 @@ export function ParticipantPage({
           >
             Join now
           </a>
-        ) : shouldShowMeetAvailabilityCopy(participant.submission.status) ? (
+        ) : !linkSubmission && shouldShowMeetAvailabilityCopy(participant.submission.status) ? (
           <div className="copy-line">
             The Meet link appears here once you&apos;re listed as a live presenter.
           </div>
         ) : null}
 
-        {editingContact ? <>
+        {editingContact && !linkSubmission ? <>
         <h2 style={{ marginTop: 8 }}>Contact info</h2>
         <form className="form" onSubmit={saveContact}>
           <div className="field">
@@ -552,7 +566,7 @@ export function ParticipantPage({
         </form>
         </> : null}
 
-        {participant.submission.teamMemberSocials.length > 0 ? (
+        {!linkSubmission && participant.submission.teamMemberSocials.length > 0 ? (
           <>
             <h2 id="team-socials" style={{ marginTop: 24 }}>Team socials</h2>
             <p className="muted form-help">Add or correct each team member&apos;s X, LinkedIn and GitHub.</p>

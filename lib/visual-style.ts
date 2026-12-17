@@ -21,6 +21,11 @@ export function isOutpostStyle(value: VisualStyle): value is "outpost" {
   return value === "outpost";
 }
 
+/** Only Shipmas demo nights use the four-field submission form. */
+export function usesShipmasLinks(style: VisualStyle | undefined, type: "demo" | "hackathon") {
+  return style === "shipmas" && type === "demo";
+}
+
 export const MAX_CUSTOM_STYLES = 100;
 export const MAX_ORGANIZATION_STYLES = MAX_CUSTOM_STYLES + VISUAL_STYLES.length;
 export const MAX_STYLE_BRANDS = 50;

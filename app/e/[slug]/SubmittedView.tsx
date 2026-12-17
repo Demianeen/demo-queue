@@ -38,7 +38,13 @@ export function SubmittedView({
 }) {
   const isTeam = view.eventType === "hackathon";
   const statusPath = participantPath(slug, participantToken);
-  const rows: Array<{ label: string; value: string; href?: string }> = [
+  const linkSubmission = Boolean(view.siteUrl && view.socialPostUrl);
+  const rows: Array<{ label: string; value: string; href?: string }> = view.siteUrl && view.socialPostUrl ? [
+    { label: "Name", value: view.people[0].name },
+    { label: "Email", value: view.email ?? "" },
+    { label: "Site", value: displayUrl(view.siteUrl), href: view.siteUrl },
+    { label: "Social post", value: displayUrl(view.socialPostUrl), href: view.socialPostUrl },
+  ] : [
     ...(isTeam && view.teamName ? [{ label: "Team name", value: view.teamName }] : []),
     { label: isTeam ? "Project" : "Demo", value: view.demoTitle },
     { label: "Description", value: view.description },
@@ -57,9 +63,11 @@ export function SubmittedView({
         <h1>{isTeam ? "Your team is in" : "Your demo is in"}</h1>
         <p className="lead">
           This is what you sent.
-          {view.email && view.emailConfigured
-            ? ` A copy went to ${view.email} with your private status link.`
-            : " Your private status page has the Meet link once you are scheduled."}
+          {linkSubmission
+            ? " Open your private status page to check the lineup."
+            : view.email && view.emailConfigured
+              ? ` A copy went to ${view.email} with your private status link.`
+              : " Your private status page has the Meet link once you are scheduled."}
         </p>
       </header>
 
@@ -67,9 +75,9 @@ export function SubmittedView({
         <a className="button" href={statusPath}>
           Open status page
         </a>
-        <a className="button secondary" href={`${statusPath}#contact`}>
+        {!linkSubmission && <a className="button secondary" href={`${statusPath}#contact`}>
           Edit contact details
-        </a>
+        </a>}
       </div>
 
       <dl className="submitted-details" aria-label="What you submitted">
@@ -87,7 +95,7 @@ export function SubmittedView({
             </dd>
           </div>
         ))}
-        <div className="submitted-row">
+        {!linkSubmission && <div className="submitted-row">
           <dt>{isTeam ? "Team" : "Socials"}</dt>
           <dd>
             <ul className="submitted-people">
@@ -113,7 +121,7 @@ export function SubmittedView({
               ))}
             </ul>
           </dd>
-        </div>
+        </div>}
       </dl>
 
       <p className="muted submitted-note">

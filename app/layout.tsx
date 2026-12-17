@@ -6,6 +6,7 @@ import "./theme-preview/devday/creation-preview.css";
 import "./astra.css";
 import "./devday.css";
 import "./devday-stage.css";
+import "./shipmas.css";
 import { Fragment } from "react";
 import "./workspace.css";
 import "./organiser.css";

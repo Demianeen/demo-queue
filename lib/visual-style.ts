@@ -1,6 +1,6 @@
 export const DEVDAY_THEME_NAME = "DevDay Exchange Community Hackathon";
 
-export const VISUAL_STYLES = ["neutral", "codex", "outpost", "astra", "devday"] as const;
+export const VISUAL_STYLES = ["neutral", "codex", "outpost", "astra", "devday", "shipmas"] as const;
 
 export type VisualStyle = (typeof VISUAL_STYLES)[number];
 
@@ -10,6 +10,7 @@ export const VISUAL_STYLE_LABELS: Record<VisualStyle, string> = {
   outpost: "Outpost",
   astra: "GPT-6 Astra",
   devday: DEVDAY_THEME_NAME,
+  shipmas: "Shipmas · Night Bus",
 };
 
 export function normalizeVisualStyle(value: string | undefined): VisualStyle {

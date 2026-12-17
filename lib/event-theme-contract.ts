@@ -56,6 +56,10 @@ const FIXED: Record<Exclude<VisualStyle, "neutral">, EventThemeContract> = {
     tokens: { bg: "#ffffff", surface: "#ffffff", fg: "#000000", muted: "#4b4b4b", accent: "#00a67e", border: "#000000", fontBody: "var(--font-devday-sans, var(--font-geist-sans)), sans-serif", fontDisplay: "var(--font-devday-sans, var(--font-geist-sans)), sans-serif", radius: 0, panel: "flat" },
     shell: "split", stage: "sidebar", stageTitle: "team", slots: ["lockup", "hero", "art", "qrMascot"],
   },
+  shipmas: {
+    tokens: { bg: "#000820", surface: "#fffbf0", fg: "#071634", muted: "#485874", accent: "#143778", border: "#c5cbd5", fontBody: GEIST, fontDisplay: "Georgia, serif", radius: 12, panel: "flat" },
+    shell: "split", stage: "classic", stageTitle: "team", slots: ["background", "lockup", "hero", "art"],
+  },
 };
 
 /** Base (neutral) is the one style an organiser recolours, from its five saved values. */
@@ -98,8 +102,7 @@ export function eventTokenProperties({ tokens }: EventThemeContract): CSSPropert
 
 /**
  * Attributes for the root of a participant page or the stage: the tokens, and
- * the shell and stage layout by name. Base reads the tokens; the four fixed
- * styles still draw from their own CSS, which reads none of them yet.
+ * the shell and stage layout by name. Presets may also provide their own CSS.
  */
 export function eventRootProps(style: VisualStyle, theme?: EventTheme, surface: "page" | "stage" = "page") {
   const contract = eventThemeContract(style, theme);

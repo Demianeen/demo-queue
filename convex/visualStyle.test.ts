@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { api } from "./_generated/api.js";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { VISUAL_STYLES } from "../lib/visual-style";
 
 const modules = {
   "./_generated/api.js": () => import("./_generated/api.js"),
@@ -44,7 +45,7 @@ async function addParticipant(
   });
 }
 
-test.each(["neutral", "codex", "outpost", "astra", "devday"] as const)(
+test.each(VISUAL_STYLES)(
   "%s persists and reaches the stage and private participant page",
   async (visualStyle) => {
     const t = convexTest(schema, modules);
@@ -64,7 +65,7 @@ test.each(["neutral", "codex", "outpost", "astra", "devday"] as const)(
   },
 );
 
-test.each(["astra", "devday"] as const)("editing a %s event preserves its selected theme", async (visualStyle) => {
+test.each(VISUAL_STYLES)("editing a %s event preserves its selected theme", async (visualStyle) => {
   const t = convexTest(schema, modules);
   const { eventId } = await t.withIdentity(identity).mutation(api.events.createEvent, {
     ...eventArgs,

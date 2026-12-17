@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { PREVIEW_PAGES, PREVIEW_TABS, parsePreviewPage, parsePreviewStyle, previewPageLabel, previewStyleSegment, previewTab, stylePreviewPath } from "../lib/style-preview.ts";
+import { VISUAL_STYLES } from "../lib/visual-style.ts";
 
 const theme = { background: "#0D0F10", foreground: "#f3eee3", accent: "#4f46e5", font: "serif", radius: 12 };
 
 test("a built-in style is addressed by its name only", () => {
-  for (const preset of ["neutral", "codex", "outpost", "astra", "devday"]) {
+  for (const preset of VISUAL_STYLES) {
     assert.equal(previewStyleSegment({ visualStyle: preset }), preset);
     assert.deepEqual(parsePreviewStyle(preset), { visualStyle: preset });
   }

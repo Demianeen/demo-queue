@@ -31,6 +31,7 @@ import {
 import { Brand } from "@/app/Brand";
 import { Skeleton } from "@/app/Skeleton";
 import { AstraHero } from "@/components/AstraHero";
+import { ShipmasPoster, ShipmasTicket } from "@/components/Shipmas";
 import { DevDayHero } from "@/components/DevDayHero";
 import { OutpostHero } from "@/components/OutpostHero";
 import { cn } from "@/lib/utils";
@@ -840,18 +841,24 @@ function SubmissionShell({ event, busy = false, children }: { event: SubmissionL
   const isOutpost = isOutpostStyle(visualStyle);
   const isAstra = visualStyle === "astra";
   const isDevDay = visualStyle === "devday";
+  const isShipmas = visualStyle === "shipmas";
+  const rootProps = eventRootProps(visualStyle, event.theme);
+  const split = rootProps["data-event-shell"] === "split";
   const isHackathon = event.eventType === "hackathon";
   return (
-    <main data-event-style={visualStyle} {...eventRootProps(visualStyle, event.theme)} className={isDevDay ? "devday-public-page" : isAstra ? "astra-public-page" : isOutpost ? "outpost-public-page" : "narrow-page"} data-visual-style={visualStyle}>
+    <main data-event-style={visualStyle} {...rootProps} className={split ? `${visualStyle}-public-page` : "narrow-page"} data-visual-style={visualStyle}>
+      {isShipmas ? <ShipmasPoster /> : null}
       {isDevDay ? <DevDayHero eventName={event.name} eventType={event.eventType} mode="submission" /> : null}
       {isAstra ? <AstraHero eventName={event.name} eventType={event.eventType} mode="submission" /> : null}
       {isOutpost ? <OutpostHero eventName={event.name} eventType={event.eventType} mode="submission" /> : null}
       <section
         aria-busy={busy || undefined}
-        className={cn("panel panel-pad", isOutpost && "outpost-content", isAstra && "astra-content", isDevDay && "devday-content")}
-        style={isOutpost || isAstra || isDevDay ? undefined : { width: "min(760px, 100%)" }}
+        className={cn("panel panel-pad", split && `${visualStyle}-content`)}
+        style={split ? undefined : { width: "min(760px, 100%)" }}
       >
-        {isOutpost || isAstra || isDevDay ? null : visualStyle === "neutral" ? <p className="neutral-event-name">{event.name}</p> : <Brand label={event.name} />}
+        {isShipmas ? <ShipmasTicket name={event.name} /> : null}
+        {visualStyle === "neutral" ? <p className="neutral-event-name">{event.name}</p> : null}
+        {visualStyle === "codex" ? <Brand label={event.name} /> : null}
         {isAstra ? <p className="astra-eyebrow">{event.name}</p> : null}
         {isDevDay ? (
           <p className="devday-eyebrow">{isHackathon ? "Community hackathon" : "Demo queue"} / Submission</p>

@@ -68,6 +68,18 @@ test('key sequences: longer ones win, and a sequence start never runs a single k
   assert.equal(commandForKeys(commands, ['x']), undefined);
 });
 
+test('Shipmas pairs the illustrated split page with a classic team stage', () => {
+  const page = eventRootProps('shipmas');
+  assert.equal(page['data-event-shell'], 'split');
+  assert.equal(page['data-event-slots'], 'background lockup hero art');
+  assert.equal(page.style['--event-bg'], '#000820');
+  assert.equal(page.style['--event-surface'], '#fffbf0');
+  assert.equal(page.style['--event-accent-fg'], '#ffffff');
+  assert.equal(page.style['--event-font-display'], 'Georgia, serif');
+  assert.equal(eventRootProps('shipmas', undefined, 'stage')['data-event-stage'], 'classic');
+  assert.equal(eventThemeContract('shipmas').stageTitle, 'team');
+});
+
 test('every style has a full contract, and Base keeps its saved values', () => {
   for (const style of VISUAL_STYLES) {
     const contract = eventThemeContract(style);

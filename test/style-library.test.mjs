@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { groupStyles, styleDate, styleEntries } from "../lib/style-library.ts";
+import { VISUAL_STYLES } from "../lib/visual-style.ts";
 
 const theme = { background: "#ffffff", foreground: "#101113", accent: "#101113", font: "sans", radius: 6 };
 const saved = (id, created, extra = {}) => ({ _id: id, _creationTime: created, name: id, theme, isDefault: false, ...extra });
@@ -9,7 +10,8 @@ const presetRow = (preset, extra = {}) => ({ _id: `row-${preset}`, _creationTime
 
 test("every built-in is listed once, carrying the default and brand its row holds", () => {
   const entries = styleEntries([presetRow("outpost", { isDefault: true, brandId: "b1" }), saved("night", 5)]);
-  assert.deepEqual(entries.map((entry) => entry.key), ["neutral", "codex", "outpost", "astra", "devday", "night"]);
+  assert.deepEqual(entries.map((entry) => entry.key), ["neutral", "codex", "outpost", "astra", "devday", "shipmas", "night"]);
+  assert.deepEqual(entries.find((entry) => entry.key === "shipmas"), { key: "shipmas", name: "Shipmas · Night Bus", preset: "shipmas", isDefault: false, brandId: undefined });
   assert.deepEqual(entries.find((entry) => entry.key === "outpost"), { key: "outpost", name: "Outpost", preset: "outpost", isDefault: true, brandId: "b1" });
   assert.equal(entries.find((entry) => entry.key === "night").createdAt, 5);
   assert.equal(entries.find((entry) => entry.key === "codex").createdAt, undefined);
@@ -19,7 +21,7 @@ test("within a group: the default first, then saved styles newest first, then bu
   const entries = styleEntries([saved("old", 10), saved("new", 30), saved("middle", 20), presetRow("astra", { isDefault: true })]);
   const [group] = groupStyles(entries, []);
   assert.equal(group.brand, null);
-  assert.deepEqual(group.styles.map((entry) => entry.key), ["astra", "new", "middle", "old", "neutral", "codex", "outpost", "devday"]);
+  assert.deepEqual(group.styles.map((entry) => entry.key), ["astra", "new", "middle", "old", "neutral", "codex", "outpost", "devday", "shipmas"]);
 });
 
 test("a saved default goes before newer saved styles", () => {
@@ -36,11 +38,11 @@ test("brands come in creation order, empty brands still show, and No brand is la
   assert.deepEqual(groups[1].styles.map((entry) => entry.key), ["codex"]);
   assert.deepEqual(groups[2].styles, []);
   // A style whose brand is not listed counts as having none.
-  assert.deepEqual(groups[3].styles.map((entry) => entry.key), ["gone", "neutral", "astra", "devday"]);
+  assert.deepEqual(groups[3].styles.map((entry) => entry.key), ["gone", "neutral", "astra", "devday", "shipmas"]);
 });
 
 test("No brand is left out when every style has a brand", () => {
-  const entries = styleEntries(["neutral", "codex", "outpost", "astra", "devday"].map((preset) => presetRow(preset, { brandId: "b1" })));
+  const entries = styleEntries(VISUAL_STYLES.map((preset) => presetRow(preset, { brandId: "b1" })));
   assert.deepEqual(groupStyles(entries, [{ _id: "b1", _creationTime: 1, name: "All" }]).map((group) => group.brand?.name ?? null), ["All"]);
 });
 

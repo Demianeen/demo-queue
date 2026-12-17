@@ -169,6 +169,14 @@
 .finalistTeam { color: color-mix(in srgb, currentColor 68%, transparent); font-size: clamp(14px, calc(var(--stage-vw) * 1.1), 18px); overflow-wrap: anywhere; }
 
 /* Each style's display type, as on its own stage. */
+:global(.stage-shipmas) .winnersHead { text-align: center; }
+:global(.stage-shipmas) .winnersEvent, :global(.stage-shipmas) .winners .finalistsTitle { color: var(--gold); }
+:global(.stage-shipmas) .podiumPlace[data-place] .podiumStep {
+  border-top: 2px solid var(--medal-gold);
+  background: linear-gradient(#ffdb8c45, #061437aa);
+}
+:global(.stage-shipmas) .podiumPlace[data-place="2"] .podiumStep { border-color: var(--medal-silver); }
+:global(.stage-shipmas) .podiumPlace[data-place="3"] .podiumStep { border-color: var(--medal-bronze); }
 :global(.stage-outpost) .winners :is(.winnersTitle, .podiumTitle, .finalistsTitle, .finalistTitle) { font-weight: 400; letter-spacing: 0.01em; text-transform: uppercase; }
 :global(.stage-devday) .winners :is(.winnersTitle, .podiumTitle, .finalistsTitle, .finalistTitle) { letter-spacing: -0.055em; }
 

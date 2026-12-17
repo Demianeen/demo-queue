@@ -22,6 +22,7 @@ import type { Id } from "../../../../convex/_generated/dataModel";
 import { Brand } from "@/app/Brand";
 import { shouldShowMeetAvailabilityCopy } from "@/lib/event-state";
 import { AstraHero } from "@/components/AstraHero";
+import { ShipmasPoster, ShipmasTicket } from "@/components/Shipmas";
 import { DevDayHero } from "@/components/DevDayHero";
 import { OutpostHero } from "@/components/OutpostHero";
 import { cn } from "@/lib/utils";
@@ -279,6 +280,9 @@ export function ParticipantPage({
   const isOutpost = isOutpostStyle(visualStyle);
   const isAstra = visualStyle === "astra";
   const isDevDay = visualStyle === "devday";
+  const isShipmas = visualStyle === "shipmas";
+  const rootProps = eventRootProps(visualStyle, participant.event.theme);
+  const split = rootProps["data-event-shell"] === "split";
 
   async function saveContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -357,7 +361,8 @@ export function ParticipantPage({
   const contactLine = [participant.submission.email, participant.submission.phone].filter(Boolean).join(" · ");
 
   return (
-    <main data-event-style={visualStyle} {...eventRootProps(visualStyle, participant.event.theme)} className={isDevDay ? "devday-public-page" : isAstra ? "astra-public-page" : isOutpost ? "outpost-public-page" : "narrow-page"} data-visual-style={visualStyle}>
+    <main data-event-style={visualStyle} {...rootProps} className={split ? `${visualStyle}-public-page` : "narrow-page"} data-visual-style={visualStyle}>
+      {isShipmas ? <ShipmasPoster /> : null}
       {isDevDay ? (
         <DevDayHero eventName={participant.event.name} eventType={participant.event.eventType} mode="status" />
       ) : null}
@@ -372,11 +377,12 @@ export function ParticipantPage({
         />
       ) : null}
       <section
-        className={cn("panel panel-pad", isOutpost && "outpost-content", isAstra && "astra-content", isDevDay && "devday-content")}
-        style={isOutpost || isAstra || isDevDay ? undefined : { width: "min(760px, 100%)" }}
+        className={cn("panel panel-pad", split && `${visualStyle}-content`)}
+        style={split ? undefined : { width: "min(760px, 100%)" }}
       >
-        {isOutpost || isAstra || isDevDay ? null : visualStyle === "neutral" ? null : <Brand label={participant.event.name} />}
-        {isOutpost || isAstra || isDevDay ? null : (
+        {isShipmas ? <ShipmasTicket name={participant.event.name} /> : null}
+        {visualStyle === "codex" ? <Brand label={participant.event.name} /> : null}
+        {split ? null : (
           <p className="status-kicker">{hackathon ? "Project status" : "Demo status"} · {participant.event.name}</p>
         )}
         {isAstra ? <p className="astra-eyebrow">{participant.event.name}</p> : null}

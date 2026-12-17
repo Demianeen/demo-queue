@@ -1,0 +1,262 @@
+/* Shipmas: the London night bus poster and an ivory, perforated ticket. */
+html:has(.shipmas-public-page, main.stage-shipmas) { background: #000820; }
+body:has(.shipmas-public-page, main.stage-shipmas) > .page-bg { display: none; }
+
+.shipmas-public-page, .stage-shipmas {
+  --gold: #ffd789;
+  --ticket-border: inset 0 0 0 5px var(--event-surface), inset 0 0 0 6px #d9b36d;
+  font-family: var(--event-font-body);
+}
+
+.shipmas-poster {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  background: url(/shipmas/token-town.webp) center / contain no-repeat;
+  mask-image: linear-gradient(to left, transparent, black 10%);
+}
+
+.shipmas-poster::after {
+  content: "";
+  position: absolute;
+  inset: -160px 0 0;
+  background:
+    radial-gradient(circle at 18px 42px, #fff9 1px, transparent 2px) 0 0 / 106px 160px,
+    radial-gradient(circle at 41px 10px, #fffc 1px, transparent 1.5px) 0 0 / 67px 80px,
+    radial-gradient(circle at 85px 76px, #fff7 1.5px, transparent 3px) 0 0 / 148px 160px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shipmas-poster::after { animation: shipmas-snow 9s linear infinite; }
+}
+@keyframes shipmas-snow { to { transform: translateY(160px); } }
+
+.shipmas-public-page {
+  --app-line: var(--event-border);
+  --app-ink: var(--event-fg);
+  --app-muted: var(--event-muted);
+  --cx-indigo: var(--event-accent);
+  display: grid;
+  align-items: start;
+  grid-template-columns: min(44vw, 71.43svh) minmax(0, 1fr);
+  min-height: 100svh;
+  color: var(--event-fg);
+  background: radial-gradient(ellipse at 55% 18%, #10316b, transparent 60%), var(--event-bg);
+}
+
+.shipmas-public-page > .panel {
+  --inset: clamp(22px, 3vw, 56px);
+  justify-self: center;
+  width: min(760px, 92%);
+  min-width: 0;
+  margin: min(4vw, 60px) 0;
+  padding: 0 var(--inset) var(--inset);
+  background: var(--event-surface);
+  border-radius: var(--event-radius);
+  border: 0;
+  box-shadow: var(--ticket-border);
+  backdrop-filter: none;
+  overflow-wrap: anywhere;
+}
+
+.shipmas-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  letter-spacing: .14em;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+.shipmas-ticket span { font-size: 20px; color: #a66a12; }
+.shipmas-public-page .shipmas-ticket {
+  margin: 0 calc(-1 * var(--inset)) 28px;
+  padding: 19px var(--inset) 14px;
+  color: var(--event-accent);
+  border-bottom: 1px dashed #b28b4b;
+}
+.shipmas-public-page h1 {
+  font: 600 clamp(32px, 3.3vw, 54px)/1.05 var(--event-font-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.shipmas-public-page .lead { font-size: 16px; }
+.shipmas-public-page .form-section + .form-section { border-top: 1px dashed #c5aa7c; padding-top: 18px; }
+.shipmas-public-page .form-section h2 { font: 600 22px/1.2 var(--event-font-display); letter-spacing: -.025em; }
+.shipmas-public-page .field label, .shipmas-public-page .field-label { color: var(--event-fg); font-size: 13px; }
+.shipmas-public-page .form-compact :is(input:not([type=checkbox]), textarea) {
+  min-height: 44px;
+  font-size: 16px;
+  border-radius: 7px;
+}
+.shipmas-public-page .button { border-radius: 7px; }
+.shipmas-public-page .button:not(.ghost, .secondary, .danger, :disabled) {
+  color: var(--event-surface);
+  background: var(--event-accent);
+  min-height: 46px;
+}
+.shipmas-public-page .button:not(.ghost, .secondary, .danger, :disabled):hover { background: var(--event-fg); }
+.shipmas-public-page :focus-visible { outline: 2px solid var(--event-accent); outline-offset: 3px; }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .shipmas-public-page { display: block; padding-bottom: 18px; }
+  .shipmas-public-page .shipmas-poster {
+    position: relative;
+    max-width: 660px;
+    margin: auto;
+    height: auto;
+    aspect-ratio: 1.4;
+    background-image: url(/shipmas/strand.webp);
+    mask-image: linear-gradient(to bottom, black 90%, transparent);
+  }
+  .shipmas-public-page > .panel { margin: -3vw auto 0; position: relative; width: min(660px, 96%); }
+  .shipmas-public-page .shipmas-ticket { font-size: 11px; padding-block: 13px 10px; margin-bottom: 20px; }
+  .shipmas-public-page .lead { font-size: 15px; }
+}
+
+/* Projector. The shared preview scales a 1440 × 1000 canvas, so size the
+   scenery with the same stage units as the timers and lineup. */
+.stage-shipmas {
+  --app-ink: var(--event-surface);
+  --app-muted: #dfe9ff;
+  --stage-subtitle-color: #ffebbf;
+  --cx-indigo: var(--gold);
+  color: var(--app-ink);
+  --ground: #00082018;
+  background:
+    linear-gradient(180deg, #00082030, #000820b8 33%, #000820bc 60%, var(--ground)),
+    url(/shipmas/westminster.webp) center bottom / cover;
+  background-color: var(--event-bg);
+  overflow-wrap: anywhere;
+}
+.stage-shipmas:has(#stage-winners-title) { --ground: #000820ee; }
+.stage-shipmas .stage-main {
+  padding: 0 0 calc(var(--stage-vh) * 12) calc(var(--stage-vw) * 7);
+  gap: 0;
+  min-width: 0;
+  text-shadow: 0 2px 10px #000820;
+}
+.stage-shipmas .stage-title {
+  font: 600 min(calc(var(--stage-vw) * 7.2), calc(var(--stage-vh) * 12))/1.04 var(--event-font-display);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.stage-shipmas.has-long-title .stage-title { font-size: min(calc(var(--stage-vw) * 4.1), calc(var(--stage-vh) * 6.6)); }
+.stage-shipmas .stage-subtitle { letter-spacing: -.025em; font-weight: 500; }
+.stage-shipmas .stage-label { color: var(--gold); letter-spacing: .13em; font-weight: 650; }
+.stage-shipmas .shipmas-ticket {
+  margin: 0 0 calc(var(--stage-vh) * 3.5);
+  width: fit-content;
+  color: var(--gold);
+  font-size: clamp(14px, calc(var(--stage-vw) * 1.2), 24px);
+}
+.stage-shipmas .shipmas-ticket span { color: inherit; }
+.stage-shipmas .stage-demo-timer { color: white; margin-top: calc(var(--stage-vh) * 3); }
+.stage-shipmas .stage-demo-timer strong { font-size: calc(var(--stage-vh) * 10); }
+.stage-shipmas:has(.stage-current-content)::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  bottom: 2%;
+  width: calc(var(--stage-vh) * 35);
+  aspect-ratio: 2;
+  background: url(/shipmas/bus.webp) center / contain no-repeat;
+}
+
+.stage-shipmas .stage-lineup-stack {
+  --app-ink: var(--event-fg);
+  --app-muted: var(--event-muted);
+  --stage-subtitle-color: var(--event-accent);
+  color: var(--app-ink);
+  background: var(--event-surface);
+  border: 0;
+  padding: clamp(20px, calc(var(--stage-vw) * 2), 42px);
+  border-radius: var(--event-radius);
+  box-shadow: var(--ticket-border);
+}
+.stage-shipmas .stage-lineup-header { padding-bottom: 16px; border-bottom: 1px dashed #b28b4b; }
+.stage-shipmas .stage-lineup-header .stage-label {
+  font: 600 clamp(22px, calc(var(--stage-vw) * 2), 38px)/1 var(--event-font-display);
+  letter-spacing: -.025em;
+  color: var(--app-ink);
+  text-transform: none;
+}
+.stage-shipmas .stage-lineup-list li.is-next { margin: 0; padding: 8px 0 18px; }
+.stage-shipmas .stage-lineup-list li.is-later { border-top: 1px solid #dccfaf; padding: 12px 0; }
+.stage-shipmas .stage-lineup-list .stage-lineup-position,
+.stage-shipmas .stage-lineup-list li.is-later .stage-lineup-position { color: #905008; font-size: 14px; }
+.stage-shipmas .stage-lineup-header span, .stage-shipmas .stage-lineup-list li .stage-lineup-demo { color: var(--app-muted); }
+
+/* Welcome ticket. Keep the code itself black on white, away from the snow. */
+.stage.stage-shipmas:has(.shipmas-poster) {
+  padding: 0;
+  display: grid;
+  grid-template-columns: min(calc(var(--stage-vw) * 48), calc(var(--stage-vh) * 71.43)) minmax(0, 1fr);
+  background: radial-gradient(ellipse at 50% 48%, #0d306a, var(--event-bg) 75%);
+}
+.stage-shipmas .shipmas-poster { height: calc(var(--stage-vh) * 100); }
+.stage.stage-shipmas:has(.shipmas-poster) > .stage-grid {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(var(--stage-vh) * 100);
+  height: auto;
+  align-content: center;
+  text-align: center;
+  gap: calc(var(--stage-vh) * 2.5);
+  padding: calc(var(--stage-vh) * 3) 6%;
+}
+.stage-shipmas .stage-qr-main { padding: 0; gap: calc(var(--stage-vh) * 2.5); }
+.stage-shipmas .stage-qr-main .stage-title, .stage-shipmas .stage-qr-shell .stage-title {
+  font-size: min(calc(var(--stage-vw) * 4.6), calc(var(--stage-vh) * 7.5));
+  color: var(--gold);
+  order: -1;
+}
+.stage-shipmas.has-long-title .stage-qr-main .stage-title {
+  font-size: min(calc(var(--stage-vw) * 3.1), calc(var(--stage-vh) * 5));
+}
+.stage-shipmas .stage-queue-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  color: white;
+}
+.stage-shipmas .stage-queue-timer span { letter-spacing: .1em; font-weight: 600; opacity: 1; }
+.stage-shipmas .stage-queue-timer strong { font-size: calc(var(--stage-vh) * 6); margin: 0; font-weight: 650; }
+.stage-shipmas .stage-queue-timer-track {
+  flex: 0 0 100%;
+  max-width: calc(var(--stage-vh) * 44);
+  height: 4px;
+  margin: 0;
+  background: #ffffff38;
+}
+.stage-shipmas .stage-queue-timer-fill { background: currentColor; }
+.stage-shipmas .stage-queue-timer.is-idle .stage-queue-timer-track { display: none; }
+.stage-shipmas .stage-queue-timer.is-warning { color: #ffb645; }
+.stage-shipmas .stage-queue-timer.is-danger, .stage-shipmas .stage-demo-timer.is-overtime { color: #ff9087; }
+.stage-shipmas .stage-qr-stack { padding: 0; width: min(100%, calc(var(--stage-vh) * 50)); }
+.stage-shipmas .qr-box {
+  color: var(--event-fg);
+  padding: calc(var(--stage-vh) * 2.3);
+  background: var(--event-surface);
+  box-shadow: var(--ticket-border);
+}
+.stage-shipmas .qr-box h3 { font: 600 calc(var(--stage-vh) * 3.6)/1.1 var(--event-font-display); margin-bottom: 0; }
+.stage-shipmas .stage-qr-count { font-size: max(18px, calc(var(--stage-vh) * 2.8)); font-weight: 500; }
+
+@media (max-width: 860px) {
+  main.stage-shipmas .stage-main { padding: 24px 0; }
+  main.stage-shipmas .stage-current-content { padding: 0; }
+  main.stage-shipmas .stage-title { font-size: 9vw; }
+  main.stage-shipmas .stage-lineup-stack { justify-self: center; width: 100%; }
+  main.stage-shipmas:has(.stage-current-content)::before { display: none; }
+  main.stage-shipmas:has(.shipmas-poster) { display: block; }
+  main.stage-shipmas .shipmas-poster { display: none; }
+  main.stage-shipmas.has-long-title .stage-title { font-size: 6.5vw; }
+}

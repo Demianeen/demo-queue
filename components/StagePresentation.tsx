@@ -6,6 +6,7 @@ import { eventRootProps, eventThemeContract, eventTokenProperties } from "@/lib/
 import Image from "next/image";
 import { AstraBackdrop } from "@/components/AstraBackdrop";
 import { AstraBrand } from "@/components/AstraBrand";
+import { ShipmasPoster, ShipmasTicket } from "@/components/Shipmas";
 import { DevDayBrand } from "@/components/DevDayBrand";
 import { DevDayCharacter } from "@/components/DevDayCharacter";
 import { QRCodeSVG } from "qrcode.react";
@@ -102,6 +103,7 @@ export function StagePresentation({
   const isOutpost = isOutpostStyle(visualStyle);
   const isAstra = visualStyle === "astra";
   const isDevDay = visualStyle === "devday";
+  const isShipmas = visualStyle === "shipmas";
   const isHackathon = stage.event.eventType === "hackathon";
   const lineupNoun = isHackathon ? "presenter" : "demoer";
   const projectNoun = isHackathon ? "project" : "demo";
@@ -293,9 +295,11 @@ export function StagePresentation({
         visualStyle === "neutral" && "stage-neutral",
         isOutpost && "stage-outpost",
         isAstra && "stage-astra",
+        isShipmas && "stage-shipmas",
         isDevDay && "stage-devday",
         isDevDay && showDemoTimer && "has-demo-timer",
         isDevDay && currentStageTitle.length > 30 && "has-long-title",
+        isShipmas && (showQrStage ? stage.event.name.length > 35 : currentStageTitle.length > 20) && "has-long-title",
         isAdvancing && "stage-advancing",
       )}
       inert={embedded ? true : undefined}
@@ -315,7 +319,7 @@ export function StagePresentation({
           <AstraBackdrop animated={!embedded} />
           <AstraBrand className="astra-stage-brand" />
         </>
-      ) : visualStyle === "neutral" ? null : isOutpost ? (
+      ) : isShipmas || visualStyle === "neutral" ? null : isOutpost ? (
         <Image
           className="outpost-stage-mark"
           src="/outpost/logo-white.png"
@@ -327,6 +331,7 @@ export function StagePresentation({
       ) : (
         <span className="codex-mark stage-mark" aria-hidden />
       )}
+      {isShipmas && showQrStage && !results ? <ShipmasPoster /> : null}
       {results ? <StageWinners eventName={stage.event.name} results={results} layout={isAstra ? "lineup" : "podium"} /> : <section className="stage-grid">
         {showQrStage ? (
           <div className="stage-main stage-qr-main">
@@ -354,6 +359,7 @@ export function StagePresentation({
           </div>
         ) : (
           <div className="stage-main">
+            {isShipmas ? <ShipmasTicket name={stage.event.name} /> : null}
             <div className="stage-current-content" key={currentId}>
               <p className="stage-label">{currentStageLabel}</p>
               <div className="stage-title">{currentStageTitle}</div>
@@ -439,23 +445,27 @@ export function StagePresentation({
             </div>
           ) : (
             <div className="stage-qr-shell">
-              <div className="stage-qr-stack">
-                {isDevDay ? (
-                  <DevDayCharacter variant="orange" className="devday-stage-qr-character" interactive={!embedded} />
-                ) : <Image
-                  src="/mascot.png"
-                  alt=""
-                  aria-hidden
-                  width={130}
-                  height={110}
-                  priority
-                  className="stage-mascot"
-                />}
-                <div className="qr-box">
-                  <QRCodeSVG value={submissionUrl} size={264} marginSize={2} />
-                  <h3 style={{ marginTop: 14 }}>{stageSubmissionPrompt(stage.event.eventType)}</h3>
+              {isShipmas && stage.event.submissionsClosed ? (
+                <p className="stage-title">Submissions are closed</p>
+              ) : (
+                <div className="stage-qr-stack">
+                  {isDevDay ? (
+                    <DevDayCharacter variant="orange" className="devday-stage-qr-character" interactive={!embedded} />
+                  ) : isShipmas ? null : <Image
+                    src="/mascot.png"
+                    alt=""
+                    aria-hidden
+                    width={130}
+                    height={110}
+                    priority
+                    className="stage-mascot"
+                  />}
+                  <div className="qr-box">
+                    <QRCodeSVG value={submissionUrl} size={264} marginSize={isShipmas ? 4 : 2} />
+                    <h3 style={{ marginTop: 14 }}>{stageSubmissionPrompt(stage.event.eventType)}</h3>
+                  </div>
                 </div>
-              </div>
+              )}
               {showSubmissionCount ? (
                 <p className="stage-qr-count" aria-live="polite">
                   {waitingCount} in queue

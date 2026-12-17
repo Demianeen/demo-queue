@@ -19,7 +19,7 @@ export type StyleEntry = {
 };
 export type StyleGroup<Brand extends BrandRow = BrandRow> = { brand: Brand | null; styles: StyleEntry[] };
 
-/** Every style: the five built-ins (with the default and brand their row may carry) and the saved ones. */
+/** Every style: the built-ins (with the default and brand their row may carry) and the saved ones. */
 export function styleEntries(rows: StyleRow[]): StyleEntry[] {
   const presets = VISUAL_STYLES.map((preset: VisualStyle) => {
     const row = rows.find((style) => style.preset === preset);
